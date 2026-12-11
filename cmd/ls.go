@@ -92,11 +92,7 @@ Use --json to output the result as a JSON array for scripting and automation.`,
 		sort.Strings(orphanBranches)
 		for _, branch := range orphanBranches {
 			for _, svcName := range serviceNames {
-				entries = append(entries, lsEntry{
-					Worktree: branch + " (orphaned)",
-					Service:  svcName,
-					Status:   state.StatusStopped,
-				})
+				entries = append(entries, orphanLsEntry(st, branch, svcName))
 			}
 		}
 
@@ -192,4 +188,23 @@ func printLsTable(entries []lsEntry) error {
 func init() {
 	lsCmd.Flags().Bool("json", false, "Output in JSON format")
 	rootCmd.AddCommand(lsCmd)
+}
+
+// orphanLsEntry reports a service of a removed worktree. A server started
+// before `git worktree remove` keeps running, so its real status must show
+// instead of a blanket "stopped" that hides the leaked process.
+func orphanLsEntry(st *state.State, branch, svcName string) lsEntry {
+	e := lsEntry{
+		Worktree: branch + " (orphaned)",
+		Service:  svcName,
+		Status:   state.StatusStopped,
+	}
+	if ss := state.GetServiceState(st, branch, svcName); ss != nil &&
+		ss.Status == state.StatusRunning && ss.PID > 0 && process.IsProcessRunning(ss.PID) {
+		e.Status = state.StatusRunning
+		e.Port = ss.Port
+		e.PID = ss.PID
+		e.DirectURL = fmt.Sprintf("http://localhost:%d", ss.Port)
+	}
+	return e
 }

@@ -66,6 +66,9 @@ var upCmd = &cobra.Command{
 				}
 			}
 			if len(active) > 0 {
+				// Stop servers left running by removed worktrees before their
+				// state (the only record of the PIDs) is pruned below.
+				stopOrphanedServices(store, active)
 				if werr := store.WithLock(func() error {
 					st, e := store.Load()
 					if e != nil {
