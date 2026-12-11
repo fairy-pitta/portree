@@ -34,12 +34,31 @@ jobs:
         with:
           go-version: "1.25"
 
+      - name: Check Homebrew tap token
+        id: tap
+        if: ${{ steps.release.outputs.release_created }}
+        env:
+          HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+        run: .github/scripts/check-tap-token.sh
+
       - name: Run GoReleaser
         if: ${{ steps.release.outputs.release_created }}
         uses: goreleaser/goreleaser-action@v7
         with:
           version: latest
-          args: release --clean
+          # Skip only the Homebrew publisher when the tap token is unusable, so
+          # the binaries still get published (see issue #34).
+          args: release --clean ${{ steps.tap.outputs.skip && format('--skip={0}', steps.tap.outputs.skip) || '' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+
+      - name: Fail if the Homebrew tap was not updated
+        if: ${{ steps.release.outputs.release_created && steps.tap.outputs.skip != '' }}
+        env:
+          REASON: ${{ steps.tap.outputs.reason }}
+        run: |
+          echo "::error::Release published, but the Homebrew formula was NOT updated: $REASON"
+          echo "Fix: create a fine-grained PAT with 'Contents: Read and write' on fairy-pitta/homebrew-tap,"
+          echo "then: gh secret set HOMEBREW_TAP_GITHUB_TOKEN -R fairy-pitta/portree"
+          exit 1
