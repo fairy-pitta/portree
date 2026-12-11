@@ -59,7 +59,7 @@ Use --follow/-f to keep streaming new output until Ctrl-C.`,
 
 		if logsService != "" {
 			if _, ok := cfg.Services[logsService]; !ok {
-				return fmt.Errorf("unknown service %q", logsService)
+				return unknownServiceError(cfg, logsService)
 			}
 		}
 

@@ -99,10 +99,16 @@ func resetRootCmd() {
 	upAll = false
 	upService = ""
 	upNoProxy = false
+	upSkip = nil
 	openService = ""
 	logsFollow = false
 	logsTail = 50
 	logsService = ""
+
+	// Reset slice flags so a value set in one test doesn't leak into the next.
+	upCmd.Flags().VisitAll(func(f *pflag.Flag) {
+		f.Changed = false
+	})
 
 	// Reset proxy start flags.
 	proxyStartCmd.Flags().VisitAll(func(f *pflag.Flag) {
@@ -555,5 +561,26 @@ func TestDownAll(t *testing.T) {
 	rootCmd.SetArgs([]string{"down", "--all"})
 	if err := rootCmd.Execute(); err != nil {
 		t.Fatalf("down --all: %v", err)
+	}
+}
+
+func TestUnknownServiceInSkipOrLogsListsConfiguredServices(t *testing.T) {
+	for _, args := range [][]string{
+		{"up", "--skip", "nonexistent"},
+		{"logs", "--service", "nonexistent"},
+	} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			setupTestRepo(t)
+			resetRootCmd()
+
+			rootCmd.SetArgs(args)
+			err := rootCmd.Execute()
+			if err == nil {
+				t.Fatalf("%v should error", args)
+			}
+			if !strings.Contains(err.Error(), "configured services: web") {
+				t.Errorf("error = %q, want it to list the configured services", err.Error())
+			}
+		})
 	}
 }

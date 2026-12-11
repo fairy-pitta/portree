@@ -38,7 +38,7 @@ var upCmd = &cobra.Command{
 		}
 		for _, skip := range upSkip {
 			if _, ok := cfg.Services[skip]; !ok {
-				return fmt.Errorf("unknown service %q in --skip", skip)
+				return fmt.Errorf("--skip: %w", unknownServiceError(cfg, skip))
 			}
 		}
 
