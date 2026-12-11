@@ -136,9 +136,13 @@ portree open --service backend  # http://main.localhost:8000 を開く
 | `portree up --all`              | 全 worktree のサービスを起動                     |
 | `portree up --service`          | 特定のサービスのみ起動                           |
 | `portree up --no-proxy`         | プロキシを起動せずサービスのみ起動               |
+| `portree up --skip <svc>`       | ポートだけ割り当て、そのサービスは起動しない（自分で動かす場合など） |
 | `portree down`                  | 現在の worktree のサービスを停止                 |
 | `portree down --all`            | 全 worktree のサービスを停止                     |
+| `portree down --prune`          | 削除済み worktree の状態を片付ける（動いていれば停止） |
 | `portree ls`                    | 全 worktree のサービス、ポート、状態、PID を表示 |
+| `portree ls --json`             | JSON で出力（`url` / `direct_url` / `proxy_running` 付き） |
+| `portree logs [-f] [-s svc]`    | worktree のサービスのログを表示（`-f` で追従）   |
 | `portree dash`                  | インタラクティブ TUI ダッシュボードを起動        |
 | `portree proxy start`           | リバースプロキシを起動 (フォアグラウンド)        |
 | `portree proxy start --detach`  | リバースプロキシをバックグラウンド起動           |
