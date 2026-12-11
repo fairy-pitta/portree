@@ -378,11 +378,11 @@ portree up --all
 
 # 状態確認
 portree ls
-# WORKTREE        SERVICE    PORT   STATUS    PID
-# main            frontend   3100   running   12345
-# main            backend    8100   running   12346
-# feature/auth    frontend   3117   running   12347
-# feature/auth    backend    8104   running   12348
+# WORKTREE        SERVICE    PORT   STATUS    PID     URL
+# main            frontend   3100   running   12345   http://main.localhost:3000
+# main            backend    8100   running   12346   http://main.localhost:8000
+# feature/auth    frontend   3117   running   12347   http://feature-auth.localhost:3000
+# feature/auth    backend    8104   running   12348   http://feature-auth.localhost:8000
 
 # JSON 出力 (AI エージェントやスクリプトに最適)
 portree ls --json

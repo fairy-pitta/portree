@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"bytes"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -545,14 +546,32 @@ func TestBuildLsEntries_StaleProcess(t *testing.T) {
 
 func TestPrintLsTable(t *testing.T) {
 	entries := []lsEntry{
-		{Worktree: "main", Service: "web", Port: 3100, Status: state.StatusRunning, PID: 123},
-		{Worktree: "main", Service: "api", Port: 0, Status: state.StatusStopped, PID: 0},
+		{Worktree: "main", Service: "web", Port: 3100, Status: state.StatusRunning, PID: 123,
+			URL: "http://main.localhost:3000", DirectURL: "http://localhost:3100", ProxyRunning: true},
+		{Worktree: "main", Service: "api", Port: 0, Status: state.StatusStopped, PID: 0,
+			URL: "http://main.localhost:8000", ProxyRunning: true},
 	}
 
-	// printLsTable writes to stdout; just verify it doesn't error
-	err := printLsTable(entries)
-	if err != nil {
+	var buf bytes.Buffer
+	if err := printLsTable(&buf, entries); err != nil {
 		t.Fatalf("printLsTable error: %v", err)
+	}
+	out := buf.String()
+	if !strings.Contains(strings.SplitN(out, "\n", 2)[0], "URL") {
+		t.Errorf("header lacks URL column:\n%s", out)
+	}
+	if !strings.Contains(out, "http://main.localhost:3000") {
+		t.Errorf("running service should show its proxy URL:\n%s", out)
+	}
+	if strings.Contains(out, "http://main.localhost:8000") {
+		t.Errorf("stopped service must not show a URL:\n%s", out)
+	}
+}
+
+func TestTableURLWithoutProxyFallsBackToDirectURL(t *testing.T) {
+	e := lsEntry{Status: state.StatusRunning, URL: "http://main.localhost:3000", DirectURL: "http://localhost:3100"}
+	if got := tableURL(e); got != "http://localhost:3100" {
+		t.Errorf("tableURL() = %q, want direct URL when the proxy is down", got)
 	}
 }
 
