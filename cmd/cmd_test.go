@@ -104,6 +104,8 @@ func resetRootCmd() {
 	logsFollow = false
 	logsTail = 50
 	logsService = ""
+	envService = ""
+	envJSON = false
 
 	// Reset slice flags so a value set in one test doesn't leak into the next.
 	upCmd.Flags().VisitAll(func(f *pflag.Flag) {

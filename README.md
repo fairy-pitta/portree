@@ -151,6 +151,7 @@ running, rather than leaving you on a connection error page.
 | `portree proxy stop`         | Stop the reverse proxy                                |
 | `portree trust`              | Install the CA certificate into the system trust store|
 | `portree open`               | Open the current worktree in a browser                |
+| `portree env`                | Print the env vars a service gets (`eval "$(portree env)"`) |
 | `portree doctor`             | Run diagnostic checks on config and ports             |
 | `portree version`            | Print version information                             |
 
@@ -250,6 +251,14 @@ portree automatically injects the following environment variables into every ser
 | `PT_SERVICE`        | `frontend`                                          | Name of the current service       |
 | `PT_<SERVICE>_PORT` | `PT_FRONTEND_PORT=3117`                             | Port of each sibling service      |
 | `PT_<SERVICE>_URL`  | `PT_BACKEND_URL=http://feature-auth.localhost:8000` | Proxy URL of each sibling service |
+
+To run one-off commands (tests, migrations, scripts) with the same values, print
+them with `portree env` (default service, or `--service <name>`; `--json` for tools):
+
+```bash
+eval "$(portree env --service backend)"
+python manage.py migrate   # uses the same $PORT / $PT_FRONTEND_URL as the dev server
+```
 
 This allows services to discover each other automatically:
 

@@ -151,6 +151,7 @@ portree open --service backend  # http://main.localhost:8000 を開く
 | `portree proxy stop`            | リバースプロキシを停止                           |
 | `portree trust`                 | CA 証明書をシステム信頼ストアにインストール      |
 | `portree open`                  | 現在の worktree をブラウザで開く                 |
+| `portree env`                | サービスに注入される環境変数を表示（`eval "$(portree env)"`） |
 | `portree doctor`                | 設定とポートの診断チェックを実行                 |
 | `portree version`               | バージョン情報を表示                             |
 
@@ -251,6 +252,14 @@ portree は以下の環境変数を全サービスプロセスに自動注入し
 | `PT_SERVICE`        | `frontend`                                          | 現在のサービス名                         |
 | `PT_<SERVICE>_PORT` | `PT_FRONTEND_PORT=3117`                             | 同一 worktree の各サービスのポート       |
 | `PT_<SERVICE>_URL`  | `PT_BACKEND_URL=http://feature-auth.localhost:8000` | 同一 worktree の各サービスのプロキシ URL |
+
+テストやマイグレーションなどの単発コマンドを同じ値で動かすときは `portree env` で
+出力できます（既定は default_service。`--service <name>` で指定、`--json` も可）:
+
+```bash
+eval "$(portree env --service backend)"
+python manage.py migrate   # 開発サーバーと同じ $PORT / $PT_FRONTEND_URL を使う
+```
 
 これにより、サービス間の通信設定を自動解決できます:
 

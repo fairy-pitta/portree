@@ -222,25 +222,32 @@ func IsPortAvailable(p int) bool {
 
 // buildEnv constructs the full environment for the child process.
 func (r *Runner) buildEnv() []string {
-	env := os.Environ()
+	return append(os.Environ(), PortreeEnv(r.config)...)
+}
+
+// PortreeEnv returns the KEY=VALUE entries portree adds on top of the inherited
+// environment: config env vars (with ${VAR} interpolation), then the built-in
+// PORT / PT_* vars. Later entries win, so built-ins stay authoritative.
+func PortreeEnv(c RunnerConfig) []string {
+	var env []string
 
 	// Build a lookup of the auto-injected portree vars first so config env
 	// values can interpolate against them (e.g. "${PT_API_URL}").
-	scheme := r.config.ProxyScheme
+	scheme := c.ProxyScheme
 	if scheme == "" {
 		scheme = "http"
 	}
 	injected := map[string]string{
-		"PORT":           fmt.Sprintf("%d", r.config.Port),
-		"PT_BRANCH":      r.config.Branch,
-		"PT_BRANCH_SLUG": r.config.BranchSlug,
-		"PT_SERVICE":     r.config.ServiceName,
+		"PORT":           fmt.Sprintf("%d", c.Port),
+		"PT_BRANCH":      c.Branch,
+		"PT_BRANCH_SLUG": c.BranchSlug,
+		"PT_SERVICE":     c.ServiceName,
 	}
-	for svcName, svcPort := range r.config.AllServicePorts {
+	for svcName, svcPort := range c.AllServicePorts {
 		injected["PT_"+strings.ToUpper(svcName)+"_PORT"] = fmt.Sprintf("%d", svcPort)
 	}
-	for svcName, proxyPort := range r.config.AllServiceProxyPorts {
-		injected["PT_"+strings.ToUpper(svcName)+"_URL"] = fmt.Sprintf("%s://%s.localhost:%d", scheme, r.config.BranchSlug, proxyPort)
+	for svcName, proxyPort := range c.AllServiceProxyPorts {
+		injected["PT_"+strings.ToUpper(svcName)+"_URL"] = fmt.Sprintf("%s://%s.localhost:%d", scheme, c.BranchSlug, proxyPort)
 	}
 
 	// Expand ${VAR} references in config env values against the injected vars,
@@ -256,7 +263,7 @@ func (r *Runner) buildEnv() []string {
 	}
 
 	// Add global and worktree-override env vars (interpolated).
-	for k, v := range r.config.Env {
+	for k, v := range c.Env {
 		if strings.ContainsRune(k, 0) || strings.ContainsRune(v, 0) {
 			logging.Warn("skipping env var %q: contains null byte", k)
 			continue
@@ -266,16 +273,16 @@ func (r *Runner) buildEnv() []string {
 
 	// Add portree auto-injected vars last so built-ins remain authoritative.
 	env = append(env,
-		fmt.Sprintf("PORT=%d", r.config.Port),
-		fmt.Sprintf("PT_BRANCH=%s", r.config.Branch),
-		fmt.Sprintf("PT_BRANCH_SLUG=%s", r.config.BranchSlug),
-		fmt.Sprintf("PT_SERVICE=%s", r.config.ServiceName),
+		fmt.Sprintf("PORT=%d", c.Port),
+		fmt.Sprintf("PT_BRANCH=%s", c.Branch),
+		fmt.Sprintf("PT_BRANCH_SLUG=%s", c.BranchSlug),
+		fmt.Sprintf("PT_SERVICE=%s", c.ServiceName),
 	)
-	for svcName, svcPort := range r.config.AllServicePorts {
+	for svcName, svcPort := range c.AllServicePorts {
 		env = append(env, fmt.Sprintf("PT_%s_PORT=%d", strings.ToUpper(svcName), svcPort))
 	}
-	for svcName, proxyPort := range r.config.AllServiceProxyPorts {
-		env = append(env, fmt.Sprintf("PT_%s_URL=%s://%s.localhost:%d", strings.ToUpper(svcName), scheme, r.config.BranchSlug, proxyPort))
+	for svcName, proxyPort := range c.AllServiceProxyPorts {
+		env = append(env, fmt.Sprintf("PT_%s_URL=%s://%s.localhost:%d", strings.ToUpper(svcName), scheme, c.BranchSlug, proxyPort))
 	}
 
 	return env
