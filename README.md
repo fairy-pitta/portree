@@ -136,9 +136,13 @@ running, rather than leaving you on a connection error page.
 | `portree up --all`           | Start services for all worktrees                      |
 | `portree up --service`       | Start a specific service only                         |
 | `portree up --no-proxy`      | Start services without starting the proxy             |
+| `portree up --skip <svc>`    | Allocate ports for a service but don't start it (e.g. run it yourself) |
 | `portree down`               | Stop services for the current worktree                |
 | `portree down --all`         | Stop services for all worktrees                       |
+| `portree down --prune`       | Clean up state (and stop servers) of removed worktrees |
 | `portree ls`                 | List all worktrees, services, ports, status, and PIDs |
+| `portree ls --json`          | Same as JSON, with `url` / `direct_url` / `proxy_running` |
+| `portree logs [-f] [-s svc]` | Show (or follow) service logs for a worktree          |
 | `portree dash`               | Open the interactive TUI dashboard                    |
 | `portree proxy start`        | Start the reverse proxy (foreground)                  |
 | `portree proxy start --detach`| Start the reverse proxy in the background            |

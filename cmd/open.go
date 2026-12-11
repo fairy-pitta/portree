@@ -22,8 +22,8 @@ var openCmd = &cobra.Command{
 	Long: `Open the current worktree's service URL in the default browser.
 
 The URL is constructed as http://<branch-slug>.localhost:<proxy_port>.
-By default, the first service (alphabetically) is used.
-Use --service to specify a different service.`,
+By default, default_service from .portree.toml is used (or the first service
+alphabetically when it is not set). Use --service to pick a different one.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cwd, err := os.Getwd()
 		if err != nil {
@@ -99,6 +99,6 @@ func serviceIsRunning(stateRoot, branch, svcName string) bool {
 }
 
 func init() {
-	openCmd.Flags().StringVar(&openService, "service", "", "Service to open (default: first service)")
+	openCmd.Flags().StringVar(&openService, "service", "", "Service to open (default: default_service)")
 	rootCmd.AddCommand(openCmd)
 }
