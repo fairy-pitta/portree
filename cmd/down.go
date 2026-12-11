@@ -65,6 +65,11 @@ var downCmd = &cobra.Command{
 		}
 
 		totalStopped := 0
+		if downAll {
+			// Services of removed worktrees are not in `trees`, but "--all"
+			// should still stop them rather than leave them holding ports.
+			totalStopped += stopOrphanedServices(store, activeBranchSet(trees))
+		}
 		for _, tree := range trees {
 			if tree.IsBare {
 				continue
@@ -113,12 +118,11 @@ func pruneOrphanedState(store *state.FileStore, cwd string) error {
 		return fmt.Errorf("listing worktrees: %w", err)
 	}
 
-	activeBranches := make(map[string]bool, len(trees))
-	for _, t := range trees {
-		if !t.IsBare {
-			activeBranches[t.Branch] = true
-		}
-	}
+	activeBranches := activeBranchSet(trees)
+
+	// Stop anything still running for removed worktrees first: pruning drops
+	// the only record of their PIDs.
+	stopOrphanedServices(store, activeBranches)
 
 	var pruned []string
 	if err := store.WithLock(func() error {
@@ -152,6 +156,32 @@ func pruneOrphanedState(store *state.FileStore, cwd string) error {
 	}
 
 	return nil
+}
+
+// activeBranchSet returns the branches of the given non-bare worktrees.
+func activeBranchSet(trees []git.Worktree) map[string]bool {
+	active := make(map[string]bool, len(trees))
+	for _, t := range trees {
+		if !t.IsBare {
+			active[t.Branch] = true
+		}
+	}
+	return active
+}
+
+// stopOrphanedServices stops services still running for removed worktrees,
+// logs each one, and returns how many were stopped.
+func stopOrphanedServices(store *state.FileStore, active map[string]bool) int {
+	stopped := 0
+	for _, r := range process.StopOrphanedServices(store, active) {
+		if r.Err != nil {
+			logging.Error("stopping %s/%s (worktree removed, pid %d): %v", r.Branch, r.Service, r.PID, r.Err)
+			continue
+		}
+		logging.Info("Stopping %s for %s (worktree removed, pid %d) ...", r.Service, r.Branch, r.PID)
+		stopped++
+	}
+	return stopped
 }
 
 func init() {
