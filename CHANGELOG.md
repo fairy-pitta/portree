@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.1](https://github.com/fairy-pitta/portree/compare/v0.5.0...v0.5.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* list configured services for unknown --skip/logs -s ([#42](https://github.com/fairy-pitta/portree/issues/42)) ([cf37d70](https://github.com/fairy-pitta/portree/commit/cf37d7082519dc248c9b2bd5c388321babf6b507))
+* stop servers of removed worktrees before pruning ([#41](https://github.com/fairy-pitta/portree/issues/41)) ([6dfe9d1](https://github.com/fairy-pitta/portree/commit/6dfe9d1ef4daae9fae58a699987787d2dfa383da))
+
 ## [0.5.0](https://github.com/fairy-pitta/portree/compare/v0.4.0...v0.5.0) (2026-08-19)
 
 
