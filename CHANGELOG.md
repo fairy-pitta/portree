@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0](https://github.com/fairy-pitta/portree/compare/v0.5.1...v0.6.0) (2026-12-11)
+
+
+### Features
+
+* add `portree env` to print a service's injected env ([#43](https://github.com/fairy-pitta/portree/issues/43)) ([6eb6d4f](https://github.com/fairy-pitta/portree/commit/6eb6d4fe23e3fa0c21d09736c2e80f986e4a4157))
+* show a URL column in `portree ls` ([#44](https://github.com/fairy-pitta/portree/issues/44)) ([9b83e2d](https://github.com/fairy-pitta/portree/commit/9b83e2d9be20e877e977751e4bc228bf26fe9fb2))
+
 ## [0.5.1](https://github.com/fairy-pitta/portree/compare/v0.5.0...v0.5.1) (2026-12-11)
 
 
