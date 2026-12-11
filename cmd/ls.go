@@ -3,6 +3,7 @@ package cmd
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
@@ -105,7 +106,7 @@ Use --json to output the result as a JSON array for scripting and automation.`,
 			return json.NewEncoder(os.Stdout).Encode(entries)
 		}
 
-		return printLsTable(entries)
+		return printLsTable(os.Stdout, entries)
 	},
 }
 
@@ -170,9 +171,9 @@ func buildLsEntries(trees []git.Worktree, serviceNames []string, st *state.State
 	return entries
 }
 
-func printLsTable(entries []lsEntry) error {
-	w := tabwriter.NewWriter(os.Stdout, 0, 0, 3, ' ', 0)
-	_, _ = fmt.Fprintln(w, "WORKTREE\tSERVICE\tPORT\tSTATUS\tPID")
+func printLsTable(w io.Writer, entries []lsEntry) error {
+	tw := tabwriter.NewWriter(w, 0, 0, 3, ' ', 0)
+	_, _ = fmt.Fprintln(tw, "WORKTREE\tSERVICE\tPORT\tSTATUS\tPID\tURL")
 
 	for _, e := range entries {
 		portStr := "—"
@@ -183,10 +184,26 @@ func printLsTable(entries []lsEntry) error {
 		if e.PID > 0 {
 			pidStr = fmt.Sprintf("%d", e.PID)
 		}
-		_, _ = fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n", e.Worktree, e.Service, portStr, e.Status, pidStr)
+		_, _ = fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\n", e.Worktree, e.Service, portStr, e.Status, pidStr, tableURL(e))
 	}
 
-	return w.Flush()
+	return tw.Flush()
+}
+
+// tableURL is the address to reach a service at right now: the proxy URL when
+// the proxy is up, otherwise the direct localhost URL. Stopped services show
+// "—" so the column never suggests a URL that would not respond.
+func tableURL(e lsEntry) string {
+	if e.Status != state.StatusRunning {
+		return "—"
+	}
+	if e.ProxyRunning && e.URL != "" {
+		return e.URL
+	}
+	if e.DirectURL != "" {
+		return e.DirectURL
+	}
+	return "—"
 }
 
 func init() {
