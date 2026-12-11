@@ -103,6 +103,8 @@ func resetRootCmd() {
 	logsFollow = false
 	logsTail = 50
 	logsService = ""
+	envService = ""
+	envJSON = false
 
 	// Reset proxy start flags.
 	proxyStartCmd.Flags().VisitAll(func(f *pflag.Flag) {

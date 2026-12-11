@@ -120,26 +120,8 @@ func (m *Manager) StartServices(tree *git.Worktree, serviceFilter string, skip .
 		portMap[svcName] = p
 	}
 
-	// Build proxy port map for cross-service URLs.
-	proxyPorts := map[string]int{}
-	for svcName, svc := range m.cfg.Services {
-		proxyPorts[svcName] = svc.ProxyPort
-	}
-
-	// Determine proxy scheme from state.
-	proxyScheme := "http"
-	if err := m.store.WithLock(func() error {
-		st, e := m.store.Load()
-		if e != nil {
-			return e
-		}
-		if st.Proxy.HTTPS {
-			proxyScheme = "https"
-		}
-		return nil
-	}); err != nil {
-		logging.Warn("failed to load proxy state for scheme: %v", err)
-	}
+	proxyPorts := m.proxyPorts()
+	proxyScheme := m.proxyScheme()
 
 	slug := tree.Slug()
 
@@ -333,6 +315,71 @@ func (m *Manager) runningServicePID(branch, service string, port int) (int, bool
 		logging.Warn("failed to check running state for %s/%s: %v", branch, service, err)
 	}
 	return pid, running
+}
+
+// proxyPorts maps every service to its proxy port, for cross-service URLs.
+func (m *Manager) proxyPorts() map[string]int {
+	proxyPorts := map[string]int{}
+	for svcName, svc := range m.cfg.Services {
+		proxyPorts[svcName] = svc.ProxyPort
+	}
+	return proxyPorts
+}
+
+// proxyScheme returns "https" when the proxy was last started with TLS.
+func (m *Manager) proxyScheme() string {
+	scheme := "http"
+	if err := m.store.WithLock(func() error {
+		st, e := m.store.Load()
+		if e != nil {
+			return e
+		}
+		if st.Proxy.HTTPS {
+			scheme = "https"
+		}
+		return nil
+	}); err != nil {
+		logging.Warn("failed to load proxy state for scheme: %v", err)
+	}
+	return scheme
+}
+
+// ServiceEnv returns the variables portree would add to svcName's environment
+// in the given worktree (see PortreeEnv), as a key -> value map. Ports are
+// assigned the same way `up` assigns them, so the values match a later `up`.
+func (m *Manager) ServiceEnv(tree *git.Worktree, svcName string) (map[string]string, error) {
+	if _, ok := m.cfg.Services[svcName]; !ok {
+		return nil, fmt.Errorf("unknown service %q", svcName)
+	}
+	portMap := map[string]int{}
+	for _, name := range m.targetServices("") {
+		p, err := m.registry.AssignPort(tree.Branch, name)
+		if err != nil {
+			if name == svcName {
+				return nil, fmt.Errorf("assigning port for %s/%s: %w", tree.Branch, name, err)
+			}
+			logging.Warn("no port for %s/%s, PT_%s_PORT will be unset: %v", tree.Branch, name, strings.ToUpper(name), err)
+			continue
+		}
+		portMap[name] = p
+	}
+
+	entries := PortreeEnv(RunnerConfig{
+		ServiceName:          svcName,
+		Branch:               tree.Branch,
+		BranchSlug:           tree.Slug(),
+		Port:                 portMap[svcName],
+		Env:                  m.cfg.EnvForBranch(svcName, tree.Branch),
+		AllServicePorts:      portMap,
+		AllServiceProxyPorts: m.proxyPorts(),
+		ProxyScheme:          m.proxyScheme(),
+	})
+	env := make(map[string]string, len(entries))
+	for _, kv := range entries {
+		k, v, _ := strings.Cut(kv, "=")
+		env[k] = v // later entries win, matching exec's handling of duplicates
+	}
+	return env, nil
 }
 
 // StopServices stops services for the given worktree.
